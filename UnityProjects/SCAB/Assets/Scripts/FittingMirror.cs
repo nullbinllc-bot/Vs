@@ -6,7 +6,7 @@ namespace SCAB
     [DefaultExecutionOrder(500)]
     public sealed class FittingMirror : MonoBehaviour
     {
-        const float Width = 1.42f, Height = 1.92f;
+        const float Width = 2.72f, Height = 2.42f;
         Camera reflection;
         RenderTexture image;
         Material glass;
@@ -53,16 +53,16 @@ namespace SCAB
                 piece.GetComponent<Collider>().enabled = false;
                 piece.GetComponent<Renderer>().sharedMaterial = finish;
             }
-            Rail(new Vector3(0,1.30f,0),new Vector3(1.54f,2.08f,.082f),enamel);
+            Rail(new Vector3(0,1.30f,0),new Vector3(2.84f,2.58f,.082f),enamel);
             foreach (int side in new[]{-1,1})
             {
-                Rail(new Vector3( .73f*side,1.04f,-.028f),new Vector3(.058f,2.64f,.105f),steel);
+                Rail(new Vector3( 1.38f*side,1.04f,-.028f),new Vector3(.058f,3.02f,.105f),steel);
                 Rail(new Vector3(.45f*side,.032f,0),new Vector3(.105f,.064f,.43f),steel);
-                Rail(new Vector3(0,1.30f+.71f*side,-.055f),new Vector3(1.30f,.04f,.052f),trim);
+                Rail(new Vector3(0,1.30f+.71f*side,-.055f),new Vector3(2.56f,.04f,.052f),trim);
             }
             var collider = gameObject.AddComponent<BoxCollider>();
             collider.center = new Vector3(0,1.04f,0);
-            collider.size = new Vector3(1.54f,2.64f,.16f);
+            collider.size = new Vector3(2.84f,3.02f,.16f);
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.transform.SetParent(transform,false);
             quad.transform.localPosition = new Vector3(0,1.30f,-.05f);

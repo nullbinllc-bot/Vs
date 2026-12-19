@@ -109,7 +109,9 @@ public partial class LobbyTerminal {
   lookingGlass=mirror.gameObject.AddComponent<FittingMirror>();lookingGlass.Build(Camera.main.transform);
   Pad(bay,new Vector3(-1.14f,.47f,-.14f),"MIRROR",.55f);
   Joinery(bay,1.24f,0,.85f);
-  Piece(bay,"Oak wardrobe",new Vector3(0,1.49f,.15f),new Vector3(1.18f,1.19f,.35f),boards,true);
+  var wardrobeAsset=Resources.Load<GameObject>("Bank/Cabinet");
+  if(wardrobeAsset){var wardrobe=Instantiate(wardrobeAsset,bay,false);wardrobe.name="Authored wardrobe cabinet";wardrobe.transform.localPosition=new Vector3(0,.08f,.08f);wardrobe.transform.localRotation=Quaternion.identity;wardrobe.transform.localScale=new Vector3(.82f,.82f,.82f);}
+  else Piece(bay,"Oak wardrobe",new Vector3(0,1.49f,.15f),new Vector3(1.18f,1.19f,.35f),boards,true);
   foreach(int s in new[]{-1,1}){
    Piece(bay,"Dovetailed stile",new Vector3(s*.56f,1.5f,-.05f),new Vector3(.07f,1.23f,.1f),oak);
    Piece(bay,"Brass inlay",new Vector3(0,1.51f+s*.43f,-.04f),new Vector3(1.06f,.014f,.018f),amber);
