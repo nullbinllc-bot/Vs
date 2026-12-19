@@ -105,7 +105,7 @@ public partial class LobbyTerminal {
    }
    if(found)break;
   }
-  var mirror=new GameObject("Inspection glass").transform;mirror.SetParent(bay,false);mirror.localPosition=Vector3.left*1.14f;
+  var mirror=new GameObject("Inspection glass").transform;mirror.SetParent(bay,false);mirror.localPosition=Vector3.left*1.28f+Vector3.back*.08f;
   lookingGlass=mirror.gameObject.AddComponent<FittingMirror>();lookingGlass.Build(Camera.main.transform);
   Pad(bay,new Vector3(-1.14f,.47f,-.14f),"MIRROR",.55f);
   Joinery(bay,1.24f,0,.85f);
