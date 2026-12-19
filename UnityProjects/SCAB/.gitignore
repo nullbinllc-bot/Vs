@@ -1,0 +1,7 @@
+
+# Release secrets and generated builds
+*.keystore
+*.apk
+*.aab
+Builds/
+Build/
