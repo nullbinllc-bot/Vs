@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NullBin. Original SCAB-authored portions are protected; third-party portions retain their original licenses.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -33,6 +34,7 @@ public partial class LobbyTerminal {
  readonly Dictionary<string,Transform> stands=new Dictionary<string,Transform>();
  readonly Dictionary<string,TextMeshPro> tickets=new Dictionary<string,TextMeshPro>();
  Transform checkout,rail,knob,answer,progress;
+ Transform metaBuyKey;
  TextMeshPro question,yesText;
  string offerId,offerOwner;
  int offerPrice,dragHand=-1;
@@ -44,9 +46,9 @@ public partial class LobbyTerminal {
  }
  void BuildCheckout(){
   checkout=new GameObject("Purchase").transform;checkout.SetParent(store,false);
-  Piece(checkout,"Frame",Vector3.zero,new Vector3(.99f,.41f,.052f),shopPlate);
-  Piece(checkout,"Recess",Vector3.back*.03f,new Vector3(.954f,.375f,.017f),Finish("Iron"));
-  question=Sign(checkout,new Vector3(0,.089f,-.043f),"",.9f,.164f,.056f);
+  Piece(checkout,"Frame",Vector3.zero,new Vector3(1.76f,.41f,.052f),shopPlate);
+  Piece(checkout,"Recess",Vector3.back*.03f,new Vector3(1.70f,.375f,.017f),Finish("Iron"));
+  question=Sign(checkout,new Vector3(0,.089f,-.043f),"",1.62f,.164f,.056f);
   rail=new GameObject("Drag to buy").transform;rail.SetParent(checkout,false);
   rail.localPosition=new Vector3(0,-.082f,-.09f);
   Piece(rail,"Guide",new Vector3(0,0,.035f),new Vector3(.68f,.042f,.023f),enamel);
@@ -54,6 +56,9 @@ public partial class LobbyTerminal {
   knob=Piece(rail,"Grip",new Vector3(-.29f,0,0),new Vector3(.109f,.123f,.067f),amber);
   Sign(rail,new Vector3(-.29f,0,-.036f),">>",.1f,.1f,.058f).transform.SetParent(knob,true);
   Pad(rail,new Vector3(.406f,0,0),"X",.101f);
+  Pad(checkout,new Vector3(.66f,-.082f,-.09f),"META BUY",.30f);
+  metaBuyKey=checkout.Find("META BUY");
+  metaBuyKey.gameObject.SetActive(false);
   answer=new GameObject("Equip choice").transform;answer.SetParent(checkout,false);
   Pad(answer,new Vector3(-.21f,-.076f,-.08f),"EQUIP",.35f);
   yesText=answer.Find("EQUIP").GetComponentInChildren<TextMeshPro>();
@@ -81,6 +86,7 @@ public partial class LobbyTerminal {
  void ShowSale(){
   bool owned=OwnsSale();
   PresentSale(owned,owned && WearingSale());
+  if(metaBuyKey)metaBuyKey.gameObject.SetActive(!owned && ScabMetaIap.Ensure().Available && ScabMetaIap.SkuForItem(offerId)!=null);
  }
  void PresentSale(bool owned,bool worn){
   rail.gameObject.SetActive(!owned&&!walletBusy);
@@ -128,6 +134,18 @@ public partial class LobbyTerminal {
   }
   ShowSale();
  }
+ void PurchaseMetaSale(){
+  if(walletBusy || !inStore || inStaff || offerId==null || offerOwner!=walletOwner ||
+     itemIndex>=Offers.Length || Offers[itemIndex].id!=offerId || OwnsSale())return;
+  var meta=ScabMetaIap.Ensure();
+  if(!meta.Available){notice="Meta add-on purchases are not enabled for this build.";Draw();return;}
+  notice="Opening Meta checkout…";
+  meta.Purchase(offerId,(success,message)=>{
+   notice=message??"";
+   if(success)StartCoroutine(LoadWallet());
+   ShowSale();Draw();
+  });
+ }
  bool NearAnswer(Transform hand){
   var p=answer.InverseTransformPoint(hand.position);
   return Mathf.Abs(p.x)<.48f && Mathf.Abs(p.y+.076f)<.155f && Mathf.Abs(p.z+.08f)<.16f;
@@ -154,9 +172,12 @@ public partial class LobbyTerminal {
    bool owned=item!=null&&Array.IndexOf(CurrentWallet.owned,item.id)>=0;
    int state=!owned?0:Array.Exists(CurrentWallet.equipped,e=>e.id==item.id)?2:1;
    SetPurchaseLabel(pair.Key,state);
+   var metaPrice=ScabMetaIap.Instance?ScabMetaIap.Instance.PriceForItem(pair.Key):null;
+   string priceSuffix=string.IsNullOrEmpty(metaPrice)?"":"   /   "+metaPrice;
    pair.Value.text=CurrentWallet==null?(pair.Key=="scab_og_badge"?"1 SC":"SIGN IN"):item==null?"RETIRED":
     Array.IndexOf(CurrentWallet.owned,item.id)>=0?
     (Array.Exists(CurrentWallet.equipped,e=>e.id==item.id)?"EQUIPPED":"OWNED"):item.price+" SC";
+   if(!owned && !string.IsNullOrEmpty(metaPrice))pair.Value.text+=priceSuffix;
   }
  }
 }

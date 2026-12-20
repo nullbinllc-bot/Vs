@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NullBin. Original SCAB-authored portions are protected; third-party portions retain their original licenses.
 using UnityEngine;
 using System.Collections.Generic;
 namespace SCAB {
@@ -50,11 +51,13 @@ public partial class LobbyTerminal {
  Transform CastText(Transform parent,Vector3 pos,string label,float width,float height,Material metal=null){
   if(!lettering)lettering=Resources.Load<GameObject>("FoundryType");
   var source=lettering.transform.Find(label.ToUpperInvariant());
-  if(!source)throw new System.Exception("Missing cast letters "+label);
+  if(!source && label=="OG Glasses")source=Resources.Load<GameObject>("OpticsType").GetComponentInChildren<MeshFilter>().transform;
+  if(!source){var caption=Sign(parent,pos,label,width,height,height*.75f);caption.color=new Color(.8f,.8f,.78f);return caption.transform;}
   var text=Instantiate(source,parent,false);
   var size=text.GetComponent<MeshFilter>().sharedMesh.bounds.size;
   text.localPosition=pos;text.localRotation=Quaternion.Euler(0,180,0);
   text.localScale=Vector3.one*Mathf.Min(width/size.x,height/size.y);
+  if(label=="OG Glasses")text.localScale=Vector3.Scale(text.localScale,new Vector3(-1,1,-1));
   text.GetComponent<Renderer>().sharedMaterial=metal?metal:Finish("Nickel");
   var edge=Instantiate(text,parent,false);
   edge.localPosition+=new Vector3(.002f,-.006f,.005f)*Mathf.Clamp(height/.07f,.6f,3);
@@ -70,7 +73,7 @@ public partial class LobbyTerminal {
   bool pick=action.StartsWith("PICK ");
   Piece(key,"Button body",new Vector3(0,0,.004f),new Vector3(width,.145f,.075f),Finish("Iron"));
   Piece(key,"Button face",new Vector3(0,0,-.018f),new Vector3(width-.025f,.105f,.028f),pick?Stock("Red"):Finish("OakBoards"));
-  CastText(key,new Vector3(0,0,-.036f),pick?"BUY":(action=="X"||action=="LATER"?"SELECT":action),width-.07f,.058f,Stock("Grey"));
+  if(!pick)CastText(key,new Vector3(0,0,-.044f),(action=="X"||action=="LATER"?"SELECT":action),width-.07f,.058f,Stock("Grey"));
   keys.Add(new Key{t=key,home=point,label="STORE "+action});
   if(pick)PurchaseKey(key,action.Substring(5),width);
  }

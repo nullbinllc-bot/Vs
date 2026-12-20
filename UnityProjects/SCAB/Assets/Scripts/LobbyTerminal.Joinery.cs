@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NullBin. Original SCAB-authored portions are protected; third-party portions retain their original licenses.
 using UnityEngine;
 namespace SCAB {
 public partial class LobbyTerminal {
@@ -74,7 +75,7 @@ public partial class LobbyTerminal {
     }
     var light=new GameObject("Amber practical").AddComponent<Light>();
     light.transform.SetParent(bulb,false);light.transform.localPosition=new Vector3(0,-.21f,-.73f);
-    light.type=LightType.Point;light.color=new Color(1,.72f,.42f);light.range=5.95f;light.intensity=6.5f;
+    light.type=LightType.Point;light.color=new Color(1,.58f,.28f);light.range=4.8f;light.intensity=1.35f;
    }
   }
  }

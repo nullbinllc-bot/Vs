@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NullBin. Original SCAB-authored portions are protected; third-party portions retain their original licenses.
 using System;
 using System.Collections;
 using System.Collections.Generic;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NullBin. Original SCAB-authored portions are protected; third-party portions retain their original licenses.
 using UnityEngine;
 using TMPro;
 using System.Collections;
@@ -46,34 +47,37 @@ public partial class LobbyTerminal {
   return room;
  }
  void BuildStore(){
+  if(store)return;
   Finishes();
-  store=Room("COSMETIC SHOP",0);
-  Joinery(store,3.45f,2.57f,1.06f);
-  Piece(store,"Register surround",new Vector3(0,2.07f,3.53f),new Vector3(3.23f,1.16f,.13f),oak);
-  Piece(store,"Register",new Vector3(0,2.07f,3.43f),new Vector3(3.08f,1.04f,.1f),boards);
-  till=Sign(store,new Vector3(0,2.01f,3.23f),"SCAB COINS",3,1.05f,.113f);
-  till.color=new Color(.76f,.76f,.73f);
-  Piece(store,"Plinth",new Vector3(-1.15f,1.18f,2.55f),new Vector3(.48f,.06f,.48f),amber,false,PrimitiveType.Cylinder);
-  string[] controls={"SHOP","WARDROBE","UP","DOWN","ENTER","LOBBY"};
-  Piece(store,"Register switches",new Vector3(0,1.15f,2.135f),new Vector3(3.39f,.19f,.094f),Finish("Iron"));
-  for(int i=0;i<6;i++) Pad(store,new Vector3((i-2.5f)*.55f,1.15f,2.08f),controls[i],.51f);
-  BuildBank(Resources.Load<GameObject>("Bank/Cabinet"),store.TransformPoint(-3.42f,0,3.02f));
-  bank=transform.Find("Burrow Bank 001");bank.SetParent(store,true);
-  var hatBay=new GameObject("Millinery").transform;hatBay.SetParent(store,false);hatBay.localPosition=new Vector3(3.38f,0,3.16f);
+  store=new GameObject("COSMETIC SHOP").transform;
+  store.SetParent(transform,false);
+  store.SetPositionAndRotation(new Vector3(29.8f,-5.13f,17.48f),Quaternion.identity);
+  CastText(store,new Vector3(0,2.35f,0),"SHOP",1.82f,.32f);
+  var mirror=new GameObject("Inspection glass").transform;
+  mirror.SetParent(store,false);mirror.localPosition=new Vector3(4.04f,.22f,0);
+  lookingGlass=mirror.gameObject.AddComponent<FittingMirror>();
+  lookingGlass.Build(Camera.main.transform,2.02f);
+  Pad(mirror,new Vector3(1.24f,.94f,-.06f),"MIRROR",.49f);
+  Piece(store,"Shop rug",new Vector3(0,.012f,-1.7f),new Vector3(5,.012f,1.94f),Resources.Load<Material>("Console/Felt"));
+  till=Sign(store,new Vector3(0,1.97f,-.05f),"SCAB COINS",2.4f,.18f,.08f);
+  BuildBank(Resources.Load<GameObject>("Bank/Cabinet"),store.TransformPoint(-2.82f,0,0));
+  bank=transform.Find("Burrow Bank 001");bank.SetParent(store,true);bank.localRotation=Quaternion.identity;
+  Pad(store,new Vector3(-2.82f,2.28f,-.28f),"RESTORE",.62f);
+  var hatBay=new GameObject("Millinery").transform;hatBay.SetParent(store,false);hatBay.localPosition=new Vector3(-1.5f,0,0);
   WoodenStand(hatBay,0,"PartyHat","Party hat");
   var hat=FitModel(hatBay,"PartyHat",.49f);hat.localPosition=Vector3.up*1.43f;
-  var caseRoot=new GameObject("Founders display").transform;
-  caseRoot.SetParent(store,false);caseRoot.localPosition=new Vector3(4.46f,0,0);caseRoot.localRotation=Quaternion.Euler(0,90,0);
-  Piece(caseRoot,"Case",new Vector3(0,1.29f,0),new Vector3(1.81f,2.58f,.35f),boards,true);
-  var og=Insignia(caseRoot,"OGBadge");og.localPosition=new Vector3(0,1.52f,-.24f);og.localScale*=4.2f;
-  CastText(caseRoot,new Vector3(0,2.18f,-.2f),"OG BADGE",1.5f,.18f,Stock("Grey"));
-  tickets.Add("scab_og_badge",Sign(caseRoot,new Vector3(0,.8f,-.19f),"1 SC",1.58f,.24f,.092f));
-  stands.Add("scab_og_badge",caseRoot);
-  Pad(caseRoot,new Vector3(0,.66f,-.25f),"PICK scab_og_badge",.56f);
-
+  var caseRoot=new GameObject("Badge display").transform;
+  caseRoot.SetParent(store,false);caseRoot.localPosition=Vector3.right*-.25f;
+  WoodenStand(caseRoot,0,"scab_og_badge","OG Badge");
+  var og=Insignia(caseRoot,"OGBadge");og.localPosition=new Vector3(0,1.57f,0);og.localScale*=3;
+  var optics=new GameObject("Eyewear").transform;
+  optics.SetParent(store,false);
+  optics.localPosition=Vector3.right;
+  WoodenStand(optics,0,GlassesId,"OG Glasses");
+  var sample=FitModel(optics,GlassesId,.097f);sample.localPosition=Vector3.up*1.43f;sample.localRotation=Quaternion.identity;
   BuildCheckout();
   var shelf=new GameObject("Top hat display").transform;shelf.SetParent(store,false);
-  shelf.localPosition=new Vector3(3.42f,0,-3.19f);shelf.localRotation=Quaternion.Euler(0,180,0);
+  shelf.localPosition=Vector3.right*2.25f;
   WoodenStand(shelf,0,"VRTopHat","Black top hat");
   Millinery(shelf,"VRTopHat",.36f).localPosition=Vector3.up*1.43f;
  }
@@ -138,15 +142,24 @@ public partial class LobbyTerminal {
   motor.transform.position=p;Physics.SyncTransforms();motor.InitializeValues();
  }
  void EnterStore(){
-  if(!store)BuildStore();
-  if(turntable)turntable.gameObject.SetActive(false);
-  returnEye=Camera.main.transform.position;
-  inStore=true;store.gameObject.SetActive(true);
-  MoveTo(store.TransformPoint(0,1.55f,-1.65f));
+  if(!store||inStaff)return;
+  inStore=true;page="SHOP";
+  if(CurrentWallet==null&&!walletBusy)StartCoroutine(LoadWallet());
   wardrobeMode=false;itemIndex=0;
  }
  void StorePress(string action){
   if(!inStore)return;
+
+  if(action=="META BUY"){PurchaseMetaSale();return;}
+  if(action=="RESTORE"){
+   if(!ScabMetaIap.Ensure().Available){notice="Meta purchase restore is not enabled for this build.";Draw();return;}
+   notice="Checking Meta purchases…";
+   ScabMetaIap.Instance.RestorePurchases((count,error)=>{
+    notice=error??(count==0?"No SCAB purchases to restore.":count+" purchase"+(count==1?"":"s")+" restored.");
+    StartCoroutine(LoadWallet());Draw();
+   });
+   return;
+  }
 
   if(awaitWithdrawal && (action=="EQUIP" || action=="LATER"))return;
   if(action=="X" || action=="LATER"){CancelSale();return;}
@@ -156,13 +169,13 @@ public partial class LobbyTerminal {
   }
   if(action.StartsWith("PICK ")){PickStand(action.Substring(5));return;}
   if(action=="LOBBY"){
-   if(staffFloor)staffFloor.gameObject.SetActive(false);
+   if(inStaff){staffFloor.gameObject.SetActive(false);MoveTo(returnEye);}
    inStaff=inStore=wardrobeMode=false;itemIndex=0;CancelSale();page="HOME";
-   MoveTo(returnEye);if(store)store.gameObject.SetActive(false);Draw();return;
+   Draw();return;
   }
   if(action=="SHOP" || action=="WARDROBE"){
    if(wardrobeMode!=(action=="WARDROBE") && turntable)turntable.gameObject.SetActive(false);
-   if(inStaff){inStaff=false;staffFloor.gameObject.SetActive(false);MoveTo(store.TransformPoint(0,1.55f,-1.65f));}
+   if(inStaff){inStaff=false;staffFloor.gameObject.SetActive(false);MoveTo(returnEye);}
    wardrobeMode=action=="WARDROBE";itemIndex=0;CancelSale();page="SHOP";notice="";
    if(!walletBusy)StartCoroutine(LoadWallet());
   } else if(action=="STAFF ROOM"){
@@ -196,9 +209,9 @@ public partial class LobbyTerminal {
  }
  void RefreshStore(){
   if(inStaff && locker && Allowed(1))locker.text=Ranks[me.rank]+"\n"+StaffSettings()+"\n"+staffNotice;
-  if(!inStore || !till)return;
+  if(!till)return;
   UpdateTickets();
-  till.text=(wardrobeMode?"WARDROBE":"SCAB COINS  /  SC")+"\n"+DrawExpansion()+"\n"+notice;
+  till.text=CurrentWallet==null?"SCAB COINS":CurrentWallet.balance+" SC   "+notice;
   if(access&&!checkingDoor)access.text=Allowed(1)?Ranks[me.rank]+"   /   Access granted":"Verified StaffTeam only";
 
  }
@@ -209,8 +222,15 @@ public partial class LobbyTerminal {
   if(!inStaff){
    Vector3 zone=transform.InverseTransformPoint(Camera.main.transform.position)-new Vector3(16,100,0);
    if(Mathf.Abs(zone.x)<5 && Mathf.Abs(zone.z)<4 && Mathf.Abs(zone.y-1.8f)<2){
-    MoveTo(inStore?store.TransformPoint(0,1.55f,-1.65f):transform.TransformPoint(0,1.55f,-2));
+    MoveTo(transform.TransformPoint(0,1.55f,-2));
    }
+  }
+  if(store&&!inStaff){
+   var local=store.InverseTransformPoint(Camera.main.transform.position);
+   bool inside=local.x> -6 && local.x<5.52f && local.z> -3.65f && local.z<.65f && Mathf.Abs(local.y-1.4f)<2;
+   if(inside&&!inStore)EnterStore();
+   if(!inside&&inStore)StorePress("LOBBY");
+   return;
   }
   if(!inStore)return;
   if(inStaff&&!Allowed(1)){StorePress("LOBBY");return;}

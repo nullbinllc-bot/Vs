@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NullBin. Original SCAB-authored portions are protected; third-party portions retain their original licenses.
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -6,7 +7,8 @@ namespace SCAB
     [DefaultExecutionOrder(500)]
     public sealed class FittingMirror : MonoBehaviour
     {
-        const float Width = 2.72f, Height = 2.42f;
+        const float Height = 2.42f;
+        float Width;
         Camera reflection;
         RenderTexture image;
         Material glass;
@@ -38,9 +40,10 @@ namespace SCAB
             return false;
         }
 
-        internal void Build(Transform head)
+        internal void Build(Transform head, float width = 2.72f)
         {
             viewer = head;
+            Width = width;
             var steel = Resources.Load<Material>("Bank/ATMWornSteel");
             var enamel = Resources.Load<Material>("Bank/ATMEnamel");
             var trim = Resources.Load<Material>("Bank/ATMAmber");
@@ -53,16 +56,16 @@ namespace SCAB
                 piece.GetComponent<Collider>().enabled = false;
                 piece.GetComponent<Renderer>().sharedMaterial = finish;
             }
-            Rail(new Vector3(0,1.30f,0),new Vector3(2.84f,2.58f,.082f),enamel);
+            Rail(new Vector3(0,1.30f,0),new Vector3(Width+.12f,2.58f,.082f),enamel);
             foreach (int side in new[]{-1,1})
             {
-                Rail(new Vector3( 1.38f*side,1.04f,-.028f),new Vector3(.058f,3.02f,.105f),steel);
-                Rail(new Vector3(.45f*side,.032f,0),new Vector3(.105f,.064f,.43f),steel);
-                Rail(new Vector3(0,1.30f+.71f*side,-.055f),new Vector3(2.56f,.04f,.052f),trim);
+                Rail(new Vector3( (Width*.5f+.03f)*side,1.30f,-.028f),new Vector3(.058f,2.58f,.105f),steel);
+
+                Rail(new Vector3(0,1.30f+1.245f*side,-.055f),new Vector3(Width,.04f,.052f),trim);
             }
             var collider = gameObject.AddComponent<BoxCollider>();
-            collider.center = new Vector3(0,1.04f,0);
-            collider.size = new Vector3(2.84f,3.02f,.16f);
+            collider.center = new Vector3(0,1.30f,0);
+            collider.size = new Vector3(Width+.12f,2.58f,.16f);
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.transform.SetParent(transform,false);
             quad.transform.localPosition = new Vector3(0,1.30f,-.05f);
@@ -87,6 +90,39 @@ namespace SCAB
             data.requiresColorTexture = data.requiresDepthTexture = false;
         }
 
+        Transform visibleFrame;
+
+        void OnEnable()
+        {
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += ShowFrame;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += HideFrame;
+        }
+
+        void ShowFrame(UnityEngine.Rendering.ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != reflection) return;
+            var manager = Photon.VR.PhotonVRManager.Manager;
+            if (!manager || !manager.LocalPlayer || manager.Cosmetics == null ||
+                !manager.Cosmetics.TryGetValue("Face", out var selected) ||
+                selected != LobbyTerminal.GlassesId) return;
+            foreach (var slot in manager.LocalPlayer.CosmeticSlots)
+            {
+                if (slot == null || slot.SlotName != "Face" || !slot.Object) continue;
+                var frame = slot.Object.Find(LobbyTerminal.GlassesId);
+                if (!frame || frame.gameObject.activeSelf) return;
+                visibleFrame = frame;
+                frame.gameObject.SetActive(true);
+                break;
+            }
+        }
+
+        void HideFrame(UnityEngine.Rendering.ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != reflection || !visibleFrame) return;
+            visibleFrame.gameObject.SetActive(false);
+            visibleFrame = null;
+        }
+
         void LateUpdate()
         {
             reflection.enabled = false;
@@ -104,7 +140,7 @@ namespace SCAB
             if (!image || image.width != width)
             {
                 ReleaseImage();
-                image = new RenderTexture(width,width*3/2,16,RenderTextureFormat.ARGB32);
+                image = new RenderTexture(width,Mathf.RoundToInt(width*Height/Width),16,RenderTextureFormat.ARGB32);
                 glass.mainTexture = reflection.targetTexture = image;
                 glass.color=Color.white;
             }
@@ -121,6 +157,7 @@ namespace SCAB
             reflection.projectionMatrix = Matrix4x4.Frustum((offset.x-widthHalf)*scale,(offset.x+widthHalf)*scale,
                 (offset.y-heightHalf)*scale,(offset.y+heightHalf)*scale,near,reflection.farClipPlane);
             reflection.enabled = true;
+
         }
 
         void ReleaseImage()
@@ -129,18 +166,21 @@ namespace SCAB
             if (!image) return;
             if(glass)glass.color=Color.black;
             image.Release();
-            Destroy(image);
+            if(Application.isPlaying) Destroy(image); else DestroyImmediate(image);
         }
 
         void OnDisable()
         {
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= ShowFrame;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= HideFrame;
+            HideFrame(default, reflection);
             if (reflection) reflection.enabled = false;
             ReleaseImage();
         }
 
         void OnDestroy()
         {
-            if (glass) Destroy(glass);
+            if (glass) { if(Application.isPlaying) Destroy(glass); else DestroyImmediate(glass); }
         }
     }
 }

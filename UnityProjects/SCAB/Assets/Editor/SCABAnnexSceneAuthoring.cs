@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NullBin. Original SCAB-authored portions are protected; third-party portions retain their original licenses.
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -28,6 +29,7 @@ namespace SCAB {
     r.receiveGI=ReceiveGI.Lightmaps;
    }
    foreach(var c in root.GetComponentsInChildren<Collider>(true)) c.gameObject.isStatic=true;
+   Object.DestroyImmediate(cam.gameObject);
    EditorSceneManager.MarkSceneDirty(scene);
    EditorSceneManager.SaveScene(scene);
    Debug.Log("SCAB authored annex saved; bake deferred");
